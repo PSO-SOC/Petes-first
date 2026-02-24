@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raleigh Night Out Planner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0d14;
+      --card:      #1a1a2e;
+      --card2:     #222238;
+      --border:    #2a2a44;
+      --accent:    #a78bfa;
+      --accent2:   #7c3aed;
+      --amber:     #f59e0b;
+      --text:      #e2e8f0;
+      --muted:     #94a3b8;
+      --green:     #34d399;
+      --radius:    16px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── HEADER ─────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a0a3a 0%, #0d0d14 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px 24px;
+      text-align: center;
+    }
+    header .eyebrow {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    header h1 {
+      font-size: clamp(22px, 4vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #e2e8f0 30%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* ── MAIN WRAPPER ───────────────────────── */
+    main {
+      flex: 1;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+    }
+
+    /* ── PROGRESS BAR ───────────────────────── */
+    .progress-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 36px;
+    }
+    .progress-seg {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background 0.4s ease;
+      cursor: pointer;
+    }
+    .progress-seg.done  { background: var(--accent2); }
+    .progress-seg.current {
+      background: var(--accent);
+      animation: pulse-seg 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse-seg {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.55; }
+    }
+
+    /* ── WIZARD PANEL ───────────────────────── */
+    #wizard { display: block; }
+    #results { display: none; }
+
+    .question-panel {
+      transition: transform 0.32s cubic-bezier(0.4,0,0.2,1), opacity 0.32s ease;
+    }
+    .question-panel.exit-left  { transform: translateX(-56px); opacity: 0; pointer-events: none; }
+    .question-panel.enter-right{ transform: translateX(56px);  opacity: 0; pointer-events: none; }
+
+    .step-label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .question-text {
+      font-size: clamp(18px, 3vw, 26px);
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 28px;
+      color: var(--text);
+    }
+
+    /* ── OPTIONS GRID ───────────────────────── */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 520px) { .options-grid { grid-template-columns: 1fr; } }
+
+    .option-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      user-select: none;
+    }
+    .option-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 24px rgba(167,139,250,0.18);
+    }
+    .option-card.selected {
+      border-color: var(--accent);
+      background: rgba(167,139,250,0.09);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .option-card .opt-emoji { font-size: 22px; margin-bottom: 8px; display: block; }
+    .option-card .opt-label { font-size: 15px; font-weight: 600; color: var(--text); }
+
+    /* ── NAV BUTTONS ────────────────────────── */
+    .wizard-nav {
+      display: flex;
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .btn:hover  { opacity: 0.85; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-back   { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+    .btn-next   { background: var(--accent); color: #fff; }
+    .btn-reset  { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+
+    /* ── RESULTS ────────────────────────────── */
+    .results-header {
+      margin-bottom: 32px;
+    }
+    .results-header h2 {
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 800;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #e2e8f0 30%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .results-header .profile-line {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .results-header .match-count {
+      display: inline-block;
+      margin-top: 10px;
+      background: rgba(167,139,250,0.12);
+      border: 1px solid var(--accent2);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 760px) { .results-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .results-grid { grid-template-columns: 1fr; } }
+
+    .venue-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .venue-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.4);
+    }
+
+    .venue-cat-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 20px;
+      align-self: flex-start;
+    }
+
+    .venue-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .venue-addr {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .venue-desc {
+      font-size: 13px;
+      color: #b4bece;
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .venue-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag-pill {
+      font-size: 11px;
+      background: rgba(167,139,250,0.13);
+      border: 1px solid rgba(167,139,250,0.3);
+      border-radius: 20px;
+      padding: 2px 9px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .venue-match {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .match-dots { display: flex; gap: 3px; }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+    }
+    .dot.filled  { background: var(--accent); }
+    .dot.empty   { background: var(--border); }
+
+    .maps-btn {
+      display: inline-block;
+      margin-top: auto;
+      background: rgba(167,139,250,0.1);
+      border: 1px solid var(--accent2);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      text-align: center;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .maps-btn:hover { background: rgba(167,139,250,0.2); transform: translateY(-1px); }
+
+    /* category badge colors */
+    .cat-brewery    { background: rgba(52,211,153,0.12);  color: #34d399; }
+    .cat-bar        { background: rgba(245,158,11,0.12);  color: var(--amber); }
+    .cat-music      { background: rgba(167,139,250,0.12); color: var(--accent); }
+    .cat-nightclub  { background: rgba(236,72,153,0.12);  color: #ec4899; }
+    .cat-comedy     { background: rgba(250,204,21,0.12);  color: #facc15; }
+    .cat-sports     { background: rgba(74,222,128,0.12);  color: #4ade80; }
+    .cat-rooftop    { background: rgba(251,191,36,0.12);  color: #fbbf24; }
+    .cat-wine       { background: rgba(232,121,249,0.12); color: #e879f9; }
+    .cat-speakeasy  { background: rgba(99,102,241,0.12);  color: #818cf8; }
+    .cat-arcade     { background: rgba(34,211,238,0.12);  color: #22d3ee; }
+
+    /* ── FOOTER ─────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: #4a5568;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── NO RESULTS ─────────────────────────── */
+    .no-results {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .no-results h3 { font-size: 20px; margin-bottom: 10px; color: var(--text); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Adults Only · Raleigh, NC</div>
+  <h1>Raleigh Night Out Planner</h1>
+  <p>Answer 6 questions. Get your perfect Raleigh bar night.</p>
+</header>
+
+<main>
+
+  <!-- ── WIZARD ── -->
+  <div id="wizard">
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="question-panel" id="questionPanel">
+      <div class="step-label" id="stepLabel"></div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options-grid" id="optionsGrid"></div>
+      <div class="wizard-nav">
+        <button class="btn btn-back" id="backBtn" onclick="goBack()">← Back</button>
+        <button class="btn btn-next" id="nextBtn" onclick="goNext()">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RESULTS ── -->
+  <div id="results">
+    <div class="results-header" id="resultsHeader"></div>
+    <div class="results-grid" id="resultsGrid"></div>
+    <div style="margin-top:32px; display:flex; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-reset" onclick="resetWizard()">← Start Over</button>
+    </div>
+  </div>
+
+</main>
+
+<footer>Raleigh Night Out Planner &mdash; built for adults exploring the Triangle</footer>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+
+const QUESTIONS = [
+  {
+    id: 'vibe',
+    question: 'What kind of night are you after?',
+    options: [
+      { emoji: '🔥', label: "A wild night out — going big",    tags: ['nightlife','bar','late-night','dancing','social','energetic'] },
+      { emoji: '🍺', label: "Laid-back with great drinks",     tags: ['bar','chill','social'] },
+      { emoji: '🌿', label: "Low-key patio / outdoor vibes",   tags: ['outdoor','bar','chill','social','happy-hour','scenic'] },
+      { emoji: '🗺️', label: "Bar crawl — hit multiple spots", tags: ['bar','social','nightlife','late-night'] }
+    ]
+  },
+  {
+    id: 'group',
+    question: 'Who are you rolling with?',
+    options: [
+      { emoji: '🧍', label: "Solo explorer",             tags: ['solo-friendly','bar','chill'] },
+      { emoji: '💑', label: "Date night (two people)",   tags: ['date-night','romantic','rooftop','intimate'] },
+      { emoji: '👥', label: "Small crew (3–5 friends)", tags: ['social','craft-beer','bar','live-music'] },
+      { emoji: '🎉', label: "Large group (6+)",          tags: ['large-group','bar','nightlife','sports','social'] }
+    ]
+  },
+  {
+    id: 'budget',
+    question: "What's your budget vibe?",
+    options: [
+      { emoji: '💸', label: "Cheap — dive bars and deals",    tags: ['budget','dive','bar','casual','unpretentious'] },
+      { emoji: '🪙', label: "Mid-range ($15–30 per person)",  tags: ['mid-range','craft-beer','bar'] },
+      { emoji: '💳', label: "Splurge a little",               tags: ['upscale','rooftop','cocktail'] },
+      { emoji: '🤑', label: "No limit — whatever it takes",   tags: ['upscale','cocktail','rooftop','date-night'] }
+    ]
+  },
+  {
+    id: 'bartype',
+    question: 'What type of bar are you looking for?',
+    options: [
+      { emoji: '🍺', label: "Craft beer taproom",            tags: ['craft-beer','taproom','bar'] },
+      { emoji: '🍸', label: "Cocktail lounge / speakeasy",   tags: ['cocktail','speakeasy','bar'] },
+      { emoji: '🌆', label: "Rooftop / patio bar",           tags: ['rooftop','outdoor','scenic'] },
+      { emoji: '🏠', label: "Dive / neighborhood bar",        tags: ['dive','bar','budget','unpretentious'] },
+      { emoji: '🕺', label: "Dance club / nightclub",         tags: ['nightlife','dancing','club'] },
+      { emoji: '🎸', label: "Live music bar",                 tags: ['live-music','bar','concert'] },
+      { emoji: '🥃', label: "Whiskey / spirits bar",          tags: ['whiskey','tasting','cocktail'] },
+      { emoji: '🍷', label: "Wine bar",                       tags: ['wine','tasting','chill'] },
+      { emoji: '📺', label: "Sports bar / pool hall",         tags: ['sports','bar','large-group'] },
+      { emoji: '🕹️', label: "Arcade / games bar",            tags: ['arcade','games','interactive'] }
+    ]
+  },
+  {
+    id: 'atmosphere',
+    question: 'What atmosphere are you feeling?',
+    options: [
+      { emoji: '🕯️', label: "Dark and intimate",        tags: ['moody','intimate','chill','romantic','solo-friendly'] },
+      { emoji: '🎉', label: "Loud and high-energy",      tags: ['energetic','social','large-group'] },
+      { emoji: '😎', label: "Casual and unpretentious",  tags: ['casual','unpretentious','dive','budget'] },
+      { emoji: '🌃', label: "Scenic with a view",        tags: ['scenic','rooftop','outdoor','upscale'] },
+      { emoji: '🌈', label: "Queer / inclusive",    tags: ['inclusive','lgbtq','drag'] },
+      { emoji: '🎮', label: "Games / interactive",       tags: ['arcade','interactive','games','social'] }
+    ]
+  },
+  {
+    id: 'time',
+    question: 'What time are you thinking?',
+    options: [
+      { emoji: '🌅', label: "Early evening happy hour (5–8pm)", tags: ['happy-hour','chill'] },
+      { emoji: '🌙', label: "Prime time (8pm–midnight)",         tags: ['nightlife','live-music','bar'] },
+      { emoji: '🦉', label: "Late night (midnight+)",            tags: ['late-night','nightlife','dancing','bar'] },
+      { emoji: '☀️', label: "Full day — afternoon into night",  tags: ['outdoor','chill','bar','live-music','happy-hour'] }
+    ]
+  }
+];
+
+const VENUES = [
+  // ── Rooftop Bars
+  {
+    id:'urban-oak', name:'Urban Oak', category:'Rooftop Bar', catClass:'cat-rooftop',
+    neighborhood:'Downtown', address:'Downtown Raleigh (Tempo by Hilton, 14th fl)',
+    description:"Raleigh's tallest rooftop bar with sweeping 360° city views. Covered patio on one side, open-air terrace on the other. The premier perch for sundowners above the skyline.",
+    mapsUrl:'https://maps.google.com/?q=Urban+Oak+Rooftop+Bar+Raleigh+NC',
+    tags:['rooftop','bar','cocktail','scenic','upscale','date-night','romantic','social','nightlife']
+  },
+  {
+    id:'level7', name:'Level7 Rooftop', category:'Rooftop Lounge', catClass:'cat-rooftop',
+    neighborhood:'North Hills', address:'North Hills (AC Hotel)',
+    description:"Sophisticated hotel rooftop bar with NYC/Vegas energy above North Hills. Craft cocktails, small-batch brews, and stunning views over the glittering highrises.",
+    mapsUrl:'https://maps.google.com/?q=Level+7+Rooftop+Bar+AC+Hotel+North+Hills+Raleigh+NC',
+    tags:['rooftop','cocktail','bar','scenic','upscale','date-night','social','nightlife']
+  },
+  {
+    id:'clouds-rooftop', name:'Clouds Brewing Rooftop', category:'Brewery / Rooftop', catClass:'cat-rooftop',
+    neighborhood:'Downtown', address:'126 N West St, Raleigh, NC 27603',
+    description:"Two-story brewery with a rooftop patio overlooking the downtown skyline. Excellent IPAs, outdoor seating, and city views. Views plus craft beer in one spot.",
+    mapsUrl:'https://maps.google.com/?q=Clouds+Brewing+126+N+West+St+Raleigh+NC',
+    tags:['rooftop','craft-beer','bar','scenic','mid-range','date-night','happy-hour','social','taproom','outdoor']
+  },
+  {
+    id:'vidrio', name:'Vidrio', category:'Rooftop Bar', catClass:'cat-rooftop',
+    neighborhood:'Downtown', address:'111 N West St, Raleigh, NC 27603',
+    description:"Downtown Raleigh's premier rooftop with panoramic city views. Craft cocktails, Spanish-inspired tapas, and a wine program that punches well above its weight.",
+    mapsUrl:'https://maps.google.com/?q=Vidrio+111+N+West+St+Raleigh+NC',
+    tags:['rooftop','cocktail','scenic','upscale','date-night','romantic','nightlife','social','wine']
+  },
+  {
+    id:'willard-rooftop', name:'The Willard Rooftop', category:'Rooftop Lounge', catClass:'cat-rooftop',
+    neighborhood:'Glenwood South', address:'Glenwood South, Raleigh, NC',
+    description:"Two heated terraces and an upscale indoor area steps from all of Glenwood South's action. Cocktails, wine, Mediterranean small plates, and city views.",
+    mapsUrl:'https://maps.google.com/?q=The+Willard+Rooftop+Lounge+Raleigh+NC',
+    tags:['rooftop','cocktail','scenic','upscale','date-night','social','bar','mid-range','outdoor']
+  },
+  {
+    id:'10th-terrace', name:'10th & Terrace', category:'Rooftop Bar', catClass:'cat-rooftop',
+    neighborhood:'Downtown', address:'Downtown Raleigh, NC',
+    description:"Tenth-floor rooftop with handcrafted cocktails, beer, wine, and shareable bites including charcuterie and seasonal flatbreads. A great pre-night-out perch.",
+    mapsUrl:'https://maps.google.com/?q=10th+and+Terrace+Rooftop+Bar+Raleigh+NC',
+    tags:['rooftop','cocktail','bar','scenic','mid-range','upscale','social','happy-hour','outdoor']
+  },
+  {
+    id:'mint-rooftop', name:'The Mint Rooftop', category:'Rooftop Cocktail Bar', catClass:'cat-rooftop',
+    neighborhood:'Downtown', address:'16 W Martin St, Raleigh, NC 27601',
+    description:"Sophisticated rooftop lounge with skyline views, a strong whiskey selection, and creative craft cocktails. Intimate seating — one of Raleigh's most atmospheric spots.",
+    mapsUrl:'https://maps.google.com/?q=The+Mint+Rooftop+16+W+Martin+St+Raleigh+NC',
+    tags:['rooftop','cocktail','whiskey','scenic','upscale','date-night','romantic','bar','solo-friendly','intimate','moody']
+  },
+  // ── Cocktail Lounges & Speakeasies
+  {
+    id:'gussies', name:"Gussie's", category:'Craft Cocktail Bar', catClass:'cat-bar',
+    neighborhood:'Warehouse District', address:'Warehouse District, Downtown Raleigh',
+    description:"Raleigh Magazine's Best Bar 2025–2026. Warm wood, colorful wallpaper, cozy nooks. Comfort, community, and killer cocktails in equal measure. A genuine neighborhood gem.",
+    mapsUrl:'https://maps.google.com/?q=Gussies+Bar+Raleigh+NC',
+    tags:['cocktail','bar','moody','intimate','chill','mid-range','social','solo-friendly','casual']
+  },
+  {
+    id:'william-company', name:'William & Company', category:'Latin Cocktail Bar', catClass:'cat-speakeasy',
+    neighborhood:'Oakwood', address:'Oakwood, Raleigh, NC',
+    description:"Intimate 40-seat bar that is a love letter to Mexico and Raleigh. Candlelight, Latin rhythms, Day of the Dead décor, and award-winning bartenders. Utterly unique.",
+    mapsUrl:'https://maps.google.com/?q=William+and+Company+Bar+Raleigh+NC',
+    tags:['cocktail','bar','speakeasy','moody','intimate','romantic','upscale','date-night','solo-friendly']
+  },
+  {
+    id:'watts-ward', name:'Watts & Ward', category:'Underground Speakeasy', catClass:'cat-speakeasy',
+    neighborhood:'Moore Square', address:'Under Caffe Luna, Moore Square, Downtown',
+    description:"6,000-sq-ft 1920s Prohibition-era speakeasy beneath Moore Square. Leather couches, outdoor garden with heaters — vintage library meets dark seduction. A Raleigh bucket-list stop.",
+    mapsUrl:'https://maps.google.com/?q=Watts+and+Ward+Speakeasy+Raleigh+NC',
+    tags:['cocktail','speakeasy','bar','moody','intimate','upscale','date-night','romantic','solo-friendly']
+  },
+  {
+    id:'green-light', name:'The Green Light', category:'Hidden Speakeasy', catClass:'cat-speakeasy',
+    neighborhood:'Downtown', address:'Behind secret bookshelf entrance, Downtown Raleigh',
+    description:"Accessible only through a secret bookshelf entrance. Small, dimly lit room with an authentic 1920s speakeasy feel. Raleigh's most hidden drinking den — find it if you can.",
+    mapsUrl:'https://maps.google.com/?q=The+Green+Light+Speakeasy+Raleigh+NC',
+    tags:['cocktail','speakeasy','bar','moody','intimate','upscale','date-night','solo-friendly']
+  },
+  {
+    id:'sous-terre', name:'Sous Terre', category:'Basement Speakeasy', catClass:'cat-speakeasy',
+    neighborhood:'Moore Square', address:'Under Jolie, Moore Square, Downtown',
+    description:"Key-entry basement bar with an inventive cocktail menu and some of the city's most lauded bartenders. Intimate, exclusive, and deeply serious about craft.",
+    mapsUrl:'https://maps.google.com/?q=Sous+Terre+Bar+Raleigh+NC',
+    tags:['cocktail','speakeasy','bar','moody','intimate','upscale','solo-friendly','date-night']
+  },
+  {
+    id:'foundation', name:'Foundation Bar', category:'Cocktail Bar', catClass:'cat-bar',
+    neighborhood:'Downtown', address:'213 Fayetteville St, Raleigh, NC 27601',
+    description:"Subterranean cocktail bar beneath downtown Raleigh. Moody lighting, expertly made drinks, occasional live jazz. The sophisticated antidote to loud clubs.",
+    mapsUrl:'https://maps.google.com/?q=Foundation+Bar+213+Fayetteville+St+Raleigh+NC',
+    tags:['cocktail','bar','moody','intimate','chill','mid-range','date-night','romantic','solo-friendly','live-music']
+  },
+  {
+    id:'c-grace', name:'C Grace', category:'Cocktail Lounge', catClass:'cat-bar',
+    neighborhood:'Glenwood South', address:'407 Glenwood Ave, Raleigh, NC',
+    description:"Named for jazz legend Coltrane. Classic cocktails, live jazz, and limited intimate seating. Raleigh's most acclaimed spirits bar. Arrive early on weekends.",
+    mapsUrl:'https://maps.google.com/?q=C+Grace+407+Glenwood+Ave+Raleigh+NC',
+    tags:['cocktail','bar','moody','intimate','whiskey','upscale','live-music','date-night','romantic','solo-friendly']
+  },
+  // ── Whiskey & Spirits Bars
+  {
+    id:'dram-draught', name:'Dram & Draught', category:'Whiskey Bar', catClass:'cat-bar',
+    neighborhood:'Glenwood South', address:'Glenwood South, Raleigh, NC',
+    description:"Seven-time Best Overall Bar winner. 300+ whiskeys, iconic ladder to reach top-shelf bottles, wraparound patio. Moody green glow — serious spirits without the pretense.",
+    mapsUrl:'https://maps.google.com/?q=Dram+and+Draught+Raleigh+NC',
+    tags:['whiskey','tasting','cocktail','bar','moody','mid-range','upscale','solo-friendly','date-night','social']
+  },
+  {
+    id:'whiskey-kitchen', name:'Whiskey Kitchen', category:'Whiskey Bar', catClass:'cat-bar',
+    neighborhood:'Downtown', address:'201 W Martin St, Raleigh, NC 27601',
+    description:"400+ whiskey and bourbon selections in a beautiful industrial space with garage doors opening to a patio. Knowledgeable staff help even the most overwhelmed visitor.",
+    mapsUrl:'https://maps.google.com/?q=Whiskey+Kitchen+201+W+Martin+St+Raleigh+NC',
+    tags:['whiskey','tasting','bar','mid-range','social','solo-friendly','date-night','casual']
+  },
+  {
+    id:'circa-1888', name:'Circa 1888', category:'Historic Whiskey Bar', catClass:'cat-bar',
+    neighborhood:'Downtown', address:'412 W Davie St, Raleigh, NC 27601',
+    description:"Craft whiskey, red-top pool tables, and an outdoor patio in a historic 1888 downtown space. Vintage ambiance meets modern craft cocktails. A hidden downtown gem.",
+    mapsUrl:'https://maps.google.com/?q=Circa+1888+412+W+Davie+St+Raleigh+NC',
+    tags:['whiskey','bar','moody','intimate','chill','mid-range','solo-friendly','casual','unpretentious','interactive']
+  },
+  // ── Craft Beer Taprooms & Beer Gardens
+  {
+    id:'raleigh-beer-garden', name:'Raleigh Beer Garden', category:'Beer Garden', catClass:'cat-brewery',
+    neighborhood:'Glenwood South', address:'614 Glenwood Ave, Raleigh, NC 27603',
+    description:"Guinness World Record: 386+ draft beers across three stories with a rooftop patio. NC craft and international selections. A pilgrimage for beer lovers — overwhelming in the best way.",
+    mapsUrl:'https://maps.google.com/?q=Raleigh+Beer+Garden+614+Glenwood+Ave+Raleigh+NC',
+    tags:['craft-beer','taproom','bar','rooftop','tasting','large-group','social','mid-range','solo-friendly','nightlife','scenic']
+  },
+  {
+    id:'crank-arm', name:'Crank Arm Brewing', category:'Craft Taproom', catClass:'cat-brewery',
+    neighborhood:'Downtown', address:'319 W Davie St, Raleigh, NC 27601',
+    description:"Cycling-themed brewery in a converted warehouse. Industrial aesthetic, communal tables, creative rotating taps. The perfect after-work crowd and reliably great beer.",
+    mapsUrl:'https://maps.google.com/?q=Crank+Arm+Brewing+319+W+Davie+St+Raleigh+NC',
+    tags:['craft-beer','taproom','bar','chill','social','mid-range','casual','unpretentious','large-group']
+  },
+  {
+    id:'lonerider', name:'Lonerider Brewing', category:'Live Music Taproom', catClass:'cat-brewery',
+    neighborhood:'North Raleigh', address:'8816 Gulf Ct, Raleigh, NC 27617',
+    description:"Western-themed outlaw brewery with an outdoor stage and live music on weekends. Shotgun Betty Hefeweizen flows freely. Big, energetic taproom with serious patio vibes.",
+    mapsUrl:'https://maps.google.com/?q=Lonerider+Brewing+8816+Gulf+Ct+Raleigh+NC',
+    tags:['craft-beer','taproom','bar','live-music','outdoor','large-group','social','mid-range','energetic']
+  },
+  {
+    id:'lynnwood', name:'Lynnwood Brewing Concern', category:'Neighborhood Taproom', catClass:'cat-brewery',
+    neighborhood:'North Raleigh', address:'North Raleigh, NC',
+    description:"Massive taproom with 30+ house-brewed taps and a huge patio. Regular events, dog-friendly, and genuinely unpretentious. Feels like a neighborhood living room.",
+    mapsUrl:'https://maps.google.com/?q=Lynnwood+Brewing+Concern+Raleigh+NC',
+    tags:['craft-beer','taproom','bar','outdoor','social','mid-range','large-group','casual','unpretentious','happy-hour']
+  },
+  {
+    id:'transfer-co', name:'Transfer Co. Food Hall (Bars)', category:'Multi-Bar Hall', catClass:'cat-brewery',
+    neighborhood:'Downtown', address:'Downtown Raleigh, NC',
+    description:"Raleigh's sprawling food hall hosts multiple standalone bars under one roof — craft beer, cocktails, wine, and more. The ultimate choose-your-own-adventure for groups.",
+    mapsUrl:'https://maps.google.com/?q=Transfer+Co+Food+Hall+Raleigh+NC',
+    tags:['craft-beer','cocktail','bar','social','large-group','mid-range','happy-hour','casual']
+  },
+  // ── Wine Bars
+  {
+    id:'barcelona', name:'Barcelona Wine Bar', category:'Wine Bar', catClass:'cat-wine',
+    neighborhood:'Downtown', address:'430 W Martin St, Raleigh, NC',
+    description:"Award-winning Spanish and South American wine program — one of the largest in the US. Happy hour Mon–Fri 4–6pm. Beautiful open space with a patio perfect for lingering.",
+    mapsUrl:'https://maps.google.com/?q=Barcelona+Wine+Bar+430+W+Martin+St+Raleigh+NC',
+    tags:['wine','tasting','bar','date-night','romantic','upscale','mid-range','happy-hour','intimate','solo-friendly']
+  },
+  {
+    id:'hippo-wine', name:'The Hippo Wine Bar', category:'Wine Bar', catClass:'cat-wine',
+    neighborhood:'Downtown', address:'123 E Martin St, Raleigh, NC',
+    description:"Specializes in low-intervention, sustainable, and ethically produced wines. Retail shop and tasting bar combined. Thoughtful staff and a genuinely interesting bottle list.",
+    mapsUrl:'https://maps.google.com/?q=The+Hippo+Wine+Bar+123+E+Martin+St+Raleigh+NC',
+    tags:['wine','tasting','bar','chill','intimate','mid-range','solo-friendly','date-night']
+  },
+  {
+    id:'postino', name:'Postino Wine Cafe', category:'Wine Bar', catClass:'cat-wine',
+    neighborhood:'Village District', address:'Village District, Raleigh, NC',
+    description:"$6 wines daily until 5pm. Mediterranean-inspired bites, relaxed vibe, and a patio that makes afternoon wine culture effortless. Slides easily from happy hour to evening.",
+    mapsUrl:'https://maps.google.com/?q=Postino+Wine+Cafe+Raleigh+NC',
+    tags:['wine','bar','happy-hour','chill','casual','mid-range','date-night','social','outdoor']
+  },
+  // ── Dive & Neighborhood Bars
+  {
+    id:'busy-bee', name:'The Busy Bee Cafe', category:'Dive Bar', catClass:'cat-bar',
+    neighborhood:'Downtown', address:'301 W Martin St, Raleigh, NC 27601',
+    description:"Where Raleigh locals actually drink. Beloved downtown dive and live music spot. Cheap beer, regular acts, and zero pretension. Closes late every night.",
+    mapsUrl:'https://maps.google.com/?q=Busy+Bee+Cafe+301+W+Martin+St+Raleigh+NC',
+    tags:['bar','dive','live-music','budget','late-night','nightlife','social','solo-friendly','casual','unpretentious']
+  },
+  {
+    id:'slims', name:"Slim's Dive Bar", category:'Historic Dive Bar', catClass:'cat-bar',
+    neighborhood:'Downtown', address:'Downtown Raleigh, NC',
+    description:"Raleigh's oldest live music dive, open since 1999. Sticky floors, surly staff (part of the charm), capacity ~100. Comedy open-mics and live acts. A legend you have to earn.",
+    mapsUrl:'https://maps.google.com/?q=Slims+Dive+Bar+Raleigh+NC',
+    tags:['bar','dive','live-music','budget','late-night','nightlife','casual','unpretentious','solo-friendly']
+  },
+  {
+    id:'night-rider', name:'The Night Rider', category:'Queer Honky Tonk', catClass:'cat-bar',
+    neighborhood:'Downtown', address:'Downtown Raleigh, NC',
+    description:"Dive bar + queer honky tonk + karaoke joint in one impossible-to-categorize package. Pinball, ping-pong, open-mics, and karaoke three nights a week. Defies every label.",
+    mapsUrl:'https://maps.google.com/?q=The+Night+Rider+Bar+Raleigh+NC',
+    tags:['bar','dive','budget','inclusive','lgbtq','live-music','casual','unpretentious','social','interactive']
+  },
+  {
+    id:'lucky-bs', name:"Lucky B's Bar", category:'Dive Bar', catClass:'cat-bar',
+    neighborhood:'Glenwood South', address:'Off Glenwood Ave, Raleigh, NC',
+    description:"Diverse, eclectic clientele, pub games, year-round outside seating, and some of the cheapest drinks in Raleigh. No-frills, honest bar culture at its best.",
+    mapsUrl:'https://maps.google.com/?q=Lucky+Bs+Bar+Raleigh+NC',
+    tags:['bar','dive','budget','outdoor','social','casual','unpretentious','large-group']
+  },
+  {
+    id:'players-retreat', name:"Players' Retreat", category:'Classic Pub', catClass:'cat-bar',
+    neighborhood:'NC State Area', address:'Hillsborough St area, Raleigh, NC',
+    description:"Open since 1951. Raleigh's most democratic bar — cold beer, no pretension, and decades of Wolfpack history on the walls. The original neighborhood pub. Everyone is welcome.",
+    mapsUrl:'https://maps.google.com/?q=Players+Retreat+Raleigh+NC',
+    tags:['bar','dive','sports','budget','casual','unpretentious','social','large-group','solo-friendly']
+  },
+  {
+    id:'raleigh-times', name:'The Raleigh Times Bar', category:'Historic Bar', catClass:'cat-bar',
+    neighborhood:'Downtown', address:'Downtown Raleigh, NC',
+    description:"Storied 1906 building turned downtown anchor. 18 rotating craft taps, a strong whiskey list, and a lively corner that feels like a genuine local institution. Hard to leave.",
+    mapsUrl:'https://maps.google.com/?q=Raleigh+Times+Bar+Raleigh+NC',
+    tags:['bar','craft-beer','whiskey','mid-range','social','solo-friendly','nightlife','happy-hour','casual']
+  },
+  // ── Dance Clubs & Nightlife
+  {
+    id:'legends', name:'Legends Nightclub', category:'LGBTQ+ Nightclub', catClass:'cat-nightclub',
+    neighborhood:'Downtown', address:'330 W Hargett St, Raleigh, NC 27601',
+    description:"Raleigh's legendary club since 1982. Multiple dance floors, live DJs, weekly drag shows, massive outdoor patio. An absolute institution — and a fantastic night for everyone.",
+    mapsUrl:'https://maps.google.com/?q=Legends+Nightclub+330+W+Hargett+St+Raleigh+NC',
+    tags:['nightlife','dancing','bar','late-night','social','large-group','inclusive','lgbtq','drag','energetic','club','budget']
+  },
+  {
+    id:'ruby-deluxe', name:'Ruby Deluxe', category:'Underground Queer Club', catClass:'cat-nightclub',
+    neighborhood:'Warehouse District', address:'Warehouse District, Downtown Raleigh',
+    description:"Glittery, neon-lit dance floor, eclectic music, monthly drag king competitions, and karaoke nights. Trans-inclusive programming. Raleigh's most artsy, celebratory queer space.",
+    mapsUrl:'https://maps.google.com/?q=Ruby+Deluxe+Raleigh+NC',
+    tags:['nightlife','dancing','bar','late-night','inclusive','lgbtq','drag','energetic','social','club']
+  },
+  {
+    id:'the-underground', name:'The Underground', category:'Dance Club', catClass:'cat-nightclub',
+    neighborhood:'Glenwood South', address:'Glenwood South, Raleigh, NC',
+    description:"Glenwood South's high-energy dance club in the heart of Raleigh's entertainment district. DJs, packed dance floors, themed weekends. The standard-issue big night out.",
+    mapsUrl:'https://maps.google.com/?q=The+Underground+Club+Glenwood+South+Raleigh+NC',
+    tags:['nightlife','dancing','bar','late-night','social','large-group','energetic','club']
+  },
+  {
+    id:'flex', name:'Flex Nightclub', category:'LGBTQ+ Bar & Club', catClass:'cat-nightclub',
+    neighborhood:'Downtown', address:'Downtown Raleigh, NC',
+    description:"Intimate gay/straight/whatever neighborhood club. Karaoke Sundays, themed parties, drag shows. Friendly, welcoming, and genuinely low-key compared to bigger clubs.",
+    mapsUrl:'https://maps.google.com/?q=Flex+Nightclub+Raleigh+NC',
+    tags:['nightlife','dancing','bar','inclusive','lgbtq','drag','social','budget','late-night','club']
+  },
+  {
+    id:'wicked-witch', name:'The Wicked Witch', category:'Goth / Alt Club', catClass:'cat-nightclub',
+    neighborhood:'Downtown', address:'Downtown Raleigh, NC',
+    description:"Goth-themed LGBTQ+-friendly venue for darkwave, synth-pop, and alt music. Themed dance parties, queer burlesque performances. Raleigh's most delightfully singular club night.",
+    mapsUrl:'https://maps.google.com/?q=The+Wicked+Witch+Bar+Raleigh+NC',
+    tags:['nightlife','dancing','bar','moody','inclusive','lgbtq','drag','late-night','energetic','club']
+  },
+  {
+    id:'imurj', name:'Imurj', category:'Eclectic Nightlife Venue', catClass:'cat-nightclub',
+    neighborhood:'Downtown', address:'330 W Morgan St, Raleigh, NC 27601',
+    description:"Underground space hosting drag shows, jazz nights, gallery openings, and everything in between. Cash bar with creative cocktails. Raleigh's most unpredictable night out.",
+    mapsUrl:'https://maps.google.com/?q=Imurj+330+W+Morgan+St+Raleigh+NC',
+    tags:['nightlife','bar','inclusive','lgbtq','drag','live-music','social','mid-range','moody']
+  },
+  // ── Live Music Bars
+  {
+    id:'pour-house', name:'Pour House Music Hall', category:'Dive Music Venue', catClass:'cat-music',
+    neighborhood:'Downtown', address:'224 S Blount St, Raleigh, NC 27601',
+    description:"20+ years anchoring Moore Square. Standing room, cheap drinks, sweaty shows. Rock, soul, jazz, hip-hop, Americana. The beating heart of Raleigh's live music scene.",
+    mapsUrl:'https://maps.google.com/?q=Pour+House+Music+Hall+224+S+Blount+St+Raleigh+NC',
+    tags:['live-music','bar','dive','budget','late-night','nightlife','concert','social','casual','unpretentious']
+  },
+  {
+    id:'lincoln', name:'Lincoln Theatre', category:'Live Music Venue', catClass:'cat-music',
+    neighborhood:'Downtown', address:'126 E Cabarrus St, Raleigh, NC 27601',
+    description:"Historic 800-person venue with two stages. Indie rock, electronic, hip-hop, local acts. Excellent sound and sightlines. The go-to mid-size venue for serious music nights.",
+    mapsUrl:'https://maps.google.com/?q=Lincoln+Theatre+126+E+Cabarrus+St+Raleigh+NC',
+    tags:['live-music','concert','bar','nightlife','social','mid-range','late-night','energetic']
+  },
+  {
+    id:'longbranch', name:'The Longbranch', category:'Honky Tonk Bar', catClass:'cat-music',
+    neighborhood:'North Raleigh', address:'4911 Green Rd, Raleigh, NC 27604',
+    description:"North Raleigh's beloved honky-tonk. Live country and Americana most nights, mechanical bull, pool tables, and genuine southern bar culture. Unexpectedly fantastic.",
+    mapsUrl:'https://maps.google.com/?q=The+Longbranch+4911+Green+Rd+Raleigh+NC',
+    tags:['live-music','bar','budget','social','large-group','late-night','dancing','dive','casual','unpretentious','interactive']
+  },
+  {
+    id:'hibernian', name:'Hibernian Pub', category:'Irish Pub', catClass:'cat-bar',
+    neighborhood:'Downtown', address:'Downtown Raleigh, NC',
+    description:"Authentic Irish pub with live Celtic and folk music several nights a week. Full whiskey selection, imported drafts, and a warm no-fuss atmosphere. A proper pub night.",
+    mapsUrl:'https://maps.google.com/?q=Hibernian+Pub+Raleigh+NC',
+    tags:['bar','live-music','whiskey','social','mid-range','solo-friendly','nightlife','casual','unpretentious']
+  },
+  // ── Sports Bars & Game Venues
+  {
+    id:'haymaker', name:'The Haymaker', category:'Sports Bar', catClass:'cat-sports',
+    neighborhood:'Downtown', address:'408 W Martin St, Raleigh, NC 27601',
+    description:"Raleigh's best sports bar. Dozens of screens, solid craft beer, surprisingly good food. Perfect for Hurricanes games, NC State, or NFL Sundays with a big crew.",
+    mapsUrl:'https://maps.google.com/?q=The+Haymaker+408+W+Martin+St+Raleigh+NC',
+    tags:['sports','bar','large-group','social','mid-range','nightlife','craft-beer','energetic','casual']
+  },
+  {
+    id:'oak-room', name:'The Oak Room', category:'Upscale Pool Bar', catClass:'cat-sports',
+    neighborhood:'North Raleigh', address:'7990 Arco Corporate Dr, Raleigh, NC',
+    description:"The Triangle's newest upscale billiards destination. 9-foot Diamond tables, full cocktail bar, sleek environment. Serious pool in an unexpectedly swanky setting.",
+    mapsUrl:'https://maps.google.com/?q=The+Oak+Room+Billiards+7990+Arco+Corporate+Dr+Raleigh+NC',
+    tags:['sports','bar','interactive','games','mid-range','social','chill','upscale','date-night']
+  },
+  {
+    id:'boxcar', name:'Boxcar Bar + Arcade', category:'Arcade Bar', catClass:'cat-arcade',
+    neighborhood:'Warehouse District', address:'Warehouse District, Downtown Raleigh',
+    description:"Well-stocked bar paired with classic and modern arcade games, a live music stage, and year-round patio. Fun, casual, and perfect for a multi-activity night out.",
+    mapsUrl:'https://maps.google.com/?q=Boxcar+Bar+Arcade+Raleigh+NC',
+    tags:['arcade','interactive','games','bar','live-music','social','mid-range','casual','large-group','energetic']
+  },
+  {
+    id:'pantanas', name:"Pantana's Pool Hall", category:'Dive Pool Hall', catClass:'cat-sports',
+    neighborhood:'Hillsborough St', address:'3112 Hillsborough St, Raleigh, NC',
+    description:"Old-school pool hall with well-kept tables, dart boards, and a fully stocked bar. Historic NC State hot spot with a dive bar soul. Arrives with decades of character.",
+    mapsUrl:'https://maps.google.com/?q=Pantanas+Pool+Hall+3112+Hillsborough+St+Raleigh+NC',
+    tags:['sports','bar','interactive','games','dive','budget','casual','unpretentious','social','late-night']
+  },
+  // ── Comedy Clubs
+  {
+    id:'raleigh-improv', name:'Raleigh Improv', category:'Comedy Club', catClass:'cat-comedy',
+    neighborhood:'North Hills', address:'4321 Lassiter at North Hills Ave, Raleigh, NC 27609',
+    description:"National touring headliners plus local stand-up. Two-drink minimum, dinner packages. Full bar. The go-to for a guaranteed laugh in a proper comedy club setting.",
+    mapsUrl:'https://maps.google.com/?q=Raleigh+Improv+4321+Lassiter+Ave+Raleigh+NC',
+    tags:['bar','social','mid-range','large-group','nightlife','date-night']
+  },
+  {
+    id:'goodnights', name:"Goodnight's Comedy Club", category:'Comedy Club', catClass:'cat-comedy',
+    neighborhood:'Midtown', address:'861 W Morgan St, Raleigh, NC 27603',
+    description:"Raleigh's original stand-up club. National comics, open-mic nights, full bar, and intimate seating where every spot is a good one. Been making Raleigh laugh since the 1980s.",
+    mapsUrl:'https://maps.google.com/?q=Goodnights+Comedy+Club+861+W+Morgan+St+Raleigh+NC',
+    tags:['bar','social','mid-range','nightlife','date-night','intimate']
+  }
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+
+const state = {
+  step: 0,
+  answers: [],          // { questionId, label, tags[] }
+  userTags: new Set(),
+  results: [],
+  selected: null        // currently highlighted option index
+};
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+
+function computeResults() {
+  // Score venues
+  const scored = VENUES.map(v => ({
+    ...v,
+    matchScore: v.tags.filter(t => state.userTags.has(t)).length,
+    matchedTags: v.tags.filter(t => state.userTags.has(t))
+  })).filter(v => v.matchScore > 0)
+     .sort((a, b) => b.matchScore - a.matchScore);
+
+  // Category diversity: cap same category at 2
+  const catCount = {};
+  const filtered = [];
+  for (const v of scored) {
+    const c = v.catClass;
+    catCount[c] = (catCount[c] || 0) + 1;
+    if (catCount[c] <= 3) filtered.push(v);
+    if (filtered.length >= 9) break;
+  }
+
+  // If too few after cap, fill from scored remainder
+  if (filtered.length < 6) {
+    for (const v of scored) {
+      if (!filtered.find(f => f.id === v.id)) filtered.push(v);
+      if (filtered.length >= 9) break;
+    }
+  }
+
+  state.results = filtered.slice(0, 9);
+}
+
+function buildProfileSummary() {
+  const labels = state.answers.map(a => a.label.replace(/[^a-zA-Z\s'–\-+]/g, '').trim());
+  if (!labels.length) return 'Your Raleigh night';
+  return labels.join(' · ');
+}
+
+function renderMatchDots(score, total) {
+  const maxDots = Math.min(total, 8);
+  let html = '<div class="match-dots">';
+  for (let i = 0; i < maxDots; i++) {
+    html += `<div class="dot ${i < score ? 'filled' : 'empty'}"></div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+
+function renderProgress(step) {
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = QUESTIONS.map((_, i) => {
+    let cls = '';
+    if (i < step) cls = 'done';
+    else if (i === step) cls = 'current';
+    return `<div class="progress-seg ${cls}" onclick="jumpTo(${i})"></div>`;
+  }).join('');
+}
+
+function renderQuestion(step) {
+  const q = QUESTIONS[step];
+  document.getElementById('stepLabel').textContent = `Step ${step + 1} of ${QUESTIONS.length}`;
+  document.getElementById('questionText').textContent = q.question;
+
+  // Restore previously selected answer for this step (if navigating back)
+  const prevAnswer = state.answers[step];
+
+  document.getElementById('optionsGrid').innerHTML = q.options.map((opt, i) => {
+    const sel = prevAnswer && prevAnswer.label === opt.label ? 'selected' : '';
+    return `
+      <div class="option-card ${sel}" onclick="selectOption(${step}, ${i})">
+        <span class="opt-emoji">${opt.emoji}</span>
+        <div class="opt-label">${opt.label}</div>
+      </div>`;
+  }).join('');
+
+  // Back button visibility
+  document.getElementById('backBtn').style.display = step === 0 ? 'none' : '';
+  // Next button label
+  document.getElementById('nextBtn').textContent = step === QUESTIONS.length - 1 ? 'See My Raleigh Night →' : 'Next →';
+
+  renderProgress(step);
+
+  // Restore selected index from state
+  state.selected = prevAnswer
+    ? q.options.findIndex(o => o.label === prevAnswer.label)
+    : null;
+}
+
+function selectOption(step, optionIndex) {
+  state.selected = optionIndex;
+  const cards = document.querySelectorAll('.option-card');
+  cards.forEach((c, i) => c.classList.toggle('selected', i === optionIndex));
+}
+
+function animateAndRender(callback) {
+  const panel = document.getElementById('questionPanel');
+  panel.classList.add('exit-left');
+  setTimeout(() => {
+    panel.classList.remove('exit-left');
+    panel.classList.add('enter-right');
+    callback();
+    requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.remove('enter-right')));
+  }, 320);
+}
+
+function goNext() {
+  if (state.selected === null) {
+    // Shake the options grid to prompt selection
+    const grid = document.getElementById('optionsGrid');
+    grid.style.animation = 'none';
+    grid.offsetHeight; // reflow
+    grid.style.animation = 'shake 0.35s ease';
+    return;
+  }
+
+  const q = QUESTIONS[state.step];
+  const opt = q.options[state.selected];
+
+  // Save answer (overwrite if navigating back and re-answering)
+  state.answers[state.step] = { questionId: q.id, label: opt.label, tags: opt.tags };
+
+  if (state.step < QUESTIONS.length - 1) {
+    animateAndRender(() => {
+      state.step++;
+      state.selected = null;
+      renderQuestion(state.step);
+    });
+  } else {
+    // Rebuild userTags from all answers
+    state.userTags = new Set();
+    state.answers.forEach(a => a.tags.forEach(t => state.userTags.add(t)));
+    computeResults();
+    showResults();
+  }
+}
+
+function goBack() {
+  if (state.step === 0) return;
+  animateAndRender(() => {
+    state.step--;
+    state.selected = null;
+    renderQuestion(state.step);
+  });
+}
+
+function jumpTo(targetStep) {
+  if (targetStep >= state.step) return; // only allow going back
+  animateAndRender(() => {
+    state.step = targetStep;
+    state.selected = null;
+    renderQuestion(state.step);
+  });
+}
+
+function showResults() {
+  document.getElementById('wizard').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+  renderResults();
+}
+
+function renderResults() {
+  const summary = buildProfileSummary();
+  const count = state.results.length;
+
+  document.getElementById('resultsHeader').innerHTML = `
+    <h2>Here's your Raleigh night</h2>
+    <div class="profile-line">${summary}</div>
+    <div class="match-count">${count} venue${count !== 1 ? 's' : ''} matched your vibe</div>
+  `;
+
+  if (count === 0) {
+    document.getElementById('resultsGrid').innerHTML = `
+      <div class="no-results" style="grid-column:1/-1">
+        <h3>No matches found</h3>
+        <p>Try broadening your selections — Raleigh has something for everyone!</p>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('resultsGrid').innerHTML = state.results.map(v => `
+    <div class="venue-card">
+      <span class="venue-cat-badge ${v.catClass}">${v.category}</span>
+      <div class="venue-name">${v.name}</div>
+      <div class="venue-addr">${v.neighborhood} &middot; ${v.address}</div>
+      <div class="venue-desc">${v.description}</div>
+      <div class="venue-tags">
+        ${v.matchedTags.slice(0,4).map(t => `<span class="tag-pill">${t}</span>`).join('')}
+      </div>
+      <div class="venue-match">
+        ${renderMatchDots(v.matchScore, v.tags.length)}
+        <span>${v.matchScore}/${v.tags.length} criteria matched</span>
+      </div>
+      <a href="${v.mapsUrl}" target="_blank" rel="noopener" class="maps-btn">View on Google Maps →</a>
+    </div>
+  `).join('');
+}
+
+function resetWizard() {
+  state.step = 0;
+  state.answers = [];
+  state.userTags = new Set();
+  state.results = [];
+  state.selected = null;
+  document.getElementById('wizard').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  renderQuestion(0);
+}
+
+// ── SHAKE ANIMATION ───────────────────────────────────────────────────────────
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = `
+  @keyframes shake {
+    0%,100%{ transform:translateX(0); }
+    20%    { transform:translateX(-8px); }
+    40%    { transform:translateX(8px); }
+    60%    { transform:translateX(-5px); }
+    80%    { transform:translateX(5px); }
+  }
+`;
+document.head.appendChild(shakeStyle);
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderQuestion(0);
+</script>
+</body>
+</html>

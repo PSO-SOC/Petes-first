@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nps-dashboard",
+      "runtimeExecutable": "C:\\Program Files\\Git\\usr\\bin\\perl.exe",
+      "runtimeArgs": ["C:/Users/psockett/claud course/server.pl"],
+      "port": 3000
+    },
+    {
+      "name": "raleigh-planner",
+      "runtimeExecutable": "C:\\Program Files\\Git\\usr\\bin\\perl.exe",
+      "runtimeArgs": ["C:/Users/psockett/claud course/server.pl"],
+      "port": 3000
+    }
+  ]
+}
